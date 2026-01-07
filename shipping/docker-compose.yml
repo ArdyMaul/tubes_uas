@@ -1,0 +1,120 @@
+version: "3.9"
+
+services:
+  user-db:
+    image: postgres:15
+    container_name: user-db
+    environment:
+      POSTGRES_DB: user_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5433:5432"
+    volumes:
+      - user_data:/var/lib/postgresql/data
+
+  product-db:
+    image: postgres:15
+    container_name: product-db
+    environment:
+      POSTGRES_DB: product_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5434:5432"
+    volumes:
+      - product_data:/var/lib/postgresql/data
+
+  order-db:
+    image: postgres:15
+    container_name: order-db
+    environment:
+      POSTGRES_DB: order_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5435:5432"
+    volumes:
+      - order_data:/var/lib/postgresql/data
+
+  shipping-db:
+    image: postgres:15
+    container_name: shipping-db
+    environment:
+      POSTGRES_DB: shipping_db
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5436:5432"
+    volumes:
+      - shipping_data:/var/lib/postgresql/data
+
+  user-service:
+    build: ./user-service
+    container_name: user-service
+    ports:
+      - "4001:4001"
+    environment:
+      DB_HOST: user-db
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: user_db
+      JWT_SECRET: supersecret
+    depends_on:
+      - user-db
+
+  product-service:
+    build: ./product-service
+    container_name: product-service
+    ports:
+      - "4002:4002"
+    environment:
+      DB_HOST: product-db
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: product_db
+      JWT_SECRET: supersecret
+      USER_SERVICE_URL: http://user-service:4001/graphql
+    depends_on:
+      - product-db
+      - user-service
+
+  order-service:
+    build: ./order-service
+    container_name: order-service
+    ports:
+      - "4003:4003"
+    environment:
+      DB_HOST: order-db
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: order_db
+      JWT_SECRET: supersecret
+      USER_SERVICE_URL: http://user-service:4001/graphql
+      PRODUCT_SERVICE_URL: http://product-service:4002/graphql
+    depends_on:
+      - order-db
+      - user-service
+      - product-service
+
+  shipping-service:
+    build: ./shipping-service
+    container_name: shipping-service
+    ports:
+      - "4004:4004"
+    environment:
+      DB_HOST: shipping-db
+      DB_USER: postgres
+      DB_PASS: postgres
+      DB_NAME: shipping_db
+      JWT_SECRET: supersecret
+      ORDER_SERVICE_URL: http://order-service:4003/graphql
+    depends_on:
+      - shipping-db
+      - order-service
+
+volumes:
+  user_data:
+  product_data:
+  order_data:
+  shipping_data:
